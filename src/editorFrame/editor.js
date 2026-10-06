@@ -2273,6 +2273,8 @@ export default class EditorFrame {
   toggleGrid(visible) {
     this.gridVisible = visible !== undefined ? visible : !this.gridVisible;
     if (this.grid) this.grid.visible = this.gridVisible;
+    this.onGridVisibilityChange?.(this.gridVisible);
+    return this.gridVisible;
   }
 
   setGridSize(size) {

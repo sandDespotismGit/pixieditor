@@ -5575,9 +5575,32 @@ async function loadEditorFonts() {
   moveSectionToSettings("theme-schedule-section");
 
   const gridSettingsButton = document.getElementById("grid-settings-btn");
+  const gridToggleButton = document.getElementById("grid-toggle-btn");
   const gridSettingsModal = document.getElementById("grid-settings-modal");
   const gridSettingsBody = document.getElementById("grid-settings-body");
   const gridSettingsClose = document.getElementById("grid-settings-close");
+  const syncGridControls = (visible = editor.gridVisible) => {
+    const isVisible = Boolean(visible);
+    if (gridToggleButton) {
+      gridToggleButton.textContent = isVisible ? "ВКЛ" : "ОТКЛ";
+      gridToggleButton.title = isVisible
+        ? "Быстро выключить сетку"
+        : "Быстро включить сетку";
+      gridToggleButton.setAttribute("aria-pressed", String(isVisible));
+      gridToggleButton.classList.toggle("is-enabled", isVisible);
+    }
+
+    const legacyEnabled = document.getElementById("grid-enabled");
+    if (legacyEnabled) legacyEnabled.checked = isVisible;
+
+    const modalEnabled = document.getElementById("grid-modal-enabled");
+    if (modalEnabled) modalEnabled.checked = isVisible;
+  };
+  editor.onGridVisibilityChange = syncGridControls;
+  syncGridControls();
+  gridToggleButton?.addEventListener("click", () => {
+    editor.toggleGrid();
+  });
   const renderGridSettings = () => {
     if (!gridSettingsBody) return;
     const currentColor = editor.gridColor?.startsWith?.("#")

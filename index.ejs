@@ -380,6 +380,23 @@
         transform: translateY(0);
       }
 
+      #grid-toggle-btn {
+        min-width: 54px;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      #grid-toggle-btn.is-enabled {
+        color: #5ee6a8;
+        border-color: rgba(94, 230, 168, 0.55);
+        background: rgba(21, 128, 92, 0.22);
+      }
+
+      #grid-toggle-btn:not(.is-enabled) {
+        color: #94a3b8;
+      }
+
       .btn-modern > * {
         position: relative;
         z-index: 1;
@@ -2637,6 +2654,15 @@
               style="font-size: 13px; font-weight: 800; min-width: 74px"
             >
               СЕТКА
+            </button>
+            <button
+              class="btn-modern is-enabled"
+              title="Быстро выключить сетку"
+              id="grid-toggle-btn"
+              type="button"
+              aria-pressed="true"
+            >
+              ВКЛ
             </button>
           </div>
 
