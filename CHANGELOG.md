@@ -6,6 +6,7 @@
 - Required the separate polling secret before a pairing response can reveal a device token. Claim responses no longer include device credentials.
 - Added JWT and panel ownership checks for media upload, update, and deletion. Media filenames are generated as UUIDs, upload size and bulk counts are bounded, and deletion is constrained to the panel's media directory.
 - Replaced unsafe HTML insertion of media names and escaped theme schedule titles in the editor.
+- Added the corresponding React Native client changes under `mobile_patch/`: SecureStore-backed server account token, authenticated account requests and screenshots, retry on registration failure, and HTTPS fallback.
 - Decoded and re-encoded mobile slideshow images as JPEG before publishing them. Uploads use the public HTTPS host.
 - Restricted CORS origins, disabled public API documentation by default, made metrics opt-in, corrected static path containment, and configured nginx upstream certificate verification, response headers, and request throttling.
 
