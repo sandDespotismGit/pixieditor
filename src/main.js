@@ -1299,6 +1299,9 @@ async function loadEditorFonts() {
       const row = document.createElement("div");
       row.className = "theme-schedule-row";
       row.dataset.index = String(index);
+      const safeTitle = String(entry.title || "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[char]);
       row.style.cssText =
         `display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border:1px solid ${color.border};border-left:5px solid ${color.border};border-radius:10px;background:${color.bg};box-shadow:0 8px 20px rgba(0,0,0,.16);`;
       row.innerHTML = `
@@ -1309,7 +1312,7 @@ async function loadEditorFonts() {
           </div>
           <span style="font-size:11px;color:${entry.theme ? "var(--success)" : "var(--warning)"};">${entry.theme ? "тема сохранена" : "нет темы"}</span>
         </div>
-        <input class="form-input theme-schedule-title" placeholder="Название" value="${entry.title.replace(/"/g, "&quot;")}" style="grid-column:1 / -1;">
+        <input class="form-input theme-schedule-title" placeholder="Название" value="${safeTitle}" style="grid-column:1 / -1;">
         <div>
           <label class="form-label">С</label>
           <input type="time" class="form-input theme-schedule-start" value="${entry.start}">

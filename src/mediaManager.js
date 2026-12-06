@@ -1,4 +1,8 @@
 export default class MediaManager {
+        authHeaders() {
+          const token = new URLSearchParams(window.location.search).get("token");
+          return token ? { Authorization: `Bearer ${token}` } : {};
+        }
         constructor() {
           this.panelId = getPanelId();
           this.apiBaseUrl = getApiBaseUrl();
@@ -625,11 +629,19 @@ export default class MediaManager {
             font-size: 12px;
             color: var(--text-secondary);
         `;
-          info.innerHTML = `
-            <div>📁 ${file.filename}</div>
-            ${file.multiplexor > 1 ? `<div>🔄 Мультиплексор: ${file.multiplexor}</div>` : ""}
-            ${file.playerNumber ? `<div>🎮 Проигрыватель: ${file.playerNumber}</div>` : ""}
-        `;
+          const fileName = document.createElement("div");
+          fileName.textContent = `📁 ${file.filename}`;
+          info.appendChild(fileName);
+          if (file.multiplexor > 1) {
+            const multiplexor = document.createElement("div");
+            multiplexor.textContent = `🔄 Мультиплексор: ${file.multiplexor}`;
+            info.appendChild(multiplexor);
+          }
+          if (file.playerNumber) {
+            const player = document.createElement("div");
+            player.textContent = `🎮 Проигрыватель: ${file.playerNumber}`;
+            info.appendChild(player);
+          }
 
           content.appendChild(header);
           content.appendChild(mediaElement);
@@ -659,6 +671,7 @@ export default class MediaManager {
               headers: {
                 accept: "application/json",
                 "Content-Type": "application/json",
+                ...this.authHeaders(),
               },
               body: JSON.stringify(data),
             },
@@ -1420,13 +1433,13 @@ export default class MediaManager {
           const fileInfo = this.data.find(
             (f) => f.url === url || f.rawUrl === url,
           );
-          if (fileInfo) {
-            info.innerHTML = `
-                <div>📁 ${fileInfo.filename}</div>
-                ${fileInfo.multiplexor > 1 ? `<div>🔄 Мультиплексор: ${fileInfo.multiplexor}</div>` : ""}
-            `;
-          } else {
-            info.innerHTML = `<div>📁 ${name}</div>`;
+          const filenameLabel = document.createElement("div");
+          filenameLabel.textContent = `📁 ${fileInfo?.filename || name}`;
+          info.appendChild(filenameLabel);
+          if (fileInfo?.multiplexor > 1) {
+            const multiplexor = document.createElement("div");
+            multiplexor.textContent = `🔄 Мультиплексор: ${fileInfo.multiplexor}`;
+            info.appendChild(multiplexor);
           }
 
           content.appendChild(header);
@@ -1576,6 +1589,7 @@ export default class MediaManager {
                 headers: {
                   accept: "application/json",
                   "Content-Type": "application/json",
+                  ...this.authHeaders(),
                 },
                 body: JSON.stringify({
                   id: file?.id,
@@ -1836,6 +1850,7 @@ export default class MediaManager {
                 method: "POST",
                 headers: {
                   accept: "application/json",
+                  ...this.authHeaders(),
                 },
                 body: formData,
               },
@@ -2047,6 +2062,7 @@ export default class MediaManager {
               method: "DELETE",
               headers: {
                 accept: "application/json",
+                ...this.authHeaders(),
               },
             },
           );
