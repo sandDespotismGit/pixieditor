@@ -1,16 +1,16 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile, Security
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile, Security
 from pathlib import Path
+import uuid
 import os
 import shutil
 import subprocess
-import uuid
 from typing import List, Optional
 
 import cv2
 from fastapi_jwt import JwtAuthorizationCredentials
 
 from src.models.models import FileModel
-from src.repository import new_file_repository
+from src.repository import new_file_repository, panel_repository
 from src.database.database import db
 from src.routers.user_router import access_security
 
@@ -48,6 +48,23 @@ def safe_media_path(value: str, panel_id: int) -> Path:
     if not target.is_relative_to(directory):
         raise HTTPException(status_code=400, detail="Invalid media path")
     return target
+
+
+def resolve_panel_id(value: int | str):
+    raw_value = str(value).strip()
+    if not raw_value:
+        raise HTTPException(status_code=400, detail="Panel id is required")
+
+    panel = None
+    if raw_value.isdigit():
+        panel = panel_repository.get_panel_by_id(int(raw_value))
+        if panel:
+            return int(panel["panel_id"])
+
+    panel = panel_repository.get_panel_by_fabric(raw_value)
+    if not panel:
+        raise HTTPException(status_code=404, detail="Panel not found")
+    return int(panel["panel_id"])
 
 
 def is_video_file(filename: str) -> bool:
@@ -120,6 +137,51 @@ def optimize_mp4_faststart(input_path: Path, output_path: Path):
     return input_path
 
 
+def compress_video_for_panel(input_path: Path, output_path: Path):
+    if shutil.which("ffmpeg") is None:
+        return input_path
+
+    command = [
+        "ffmpeg",
+        "-y",
+        "-i",
+        str(input_path),
+        "-map",
+        "0:v:0",
+        "-an",
+        "-vf",
+        "scale='if(gte(iw,ih),min(960,iw),min(540,iw))':-2:flags=lanczos,fps=24",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-profile:v",
+        "baseline",
+        "-level",
+        "3.1",
+        "-pix_fmt",
+        "yuv420p",
+        "-b:v",
+        "1200k",
+        "-maxrate",
+        "1500k",
+        "-bufsize",
+        "2400k",
+        "-movflags",
+        "+faststart",
+        str(output_path),
+    ]
+
+    try:
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+        if output_path.exists() and output_path.stat().st_size > 0:
+            return output_path
+    except Exception as error:
+        print(f"Video compression skipped: {error}")
+
+    return input_path
+
+
 def get_video_duration(path: Path) -> int:
     cap = cv2.VideoCapture(str(path))
     try:
@@ -153,6 +215,8 @@ async def save_media_file(
     panel_dir.mkdir(parents=True, exist_ok=True)
 
     unique_filename = generate_unique_filename(file.filename, panel_id)
+    if is_video_file(file.filename):
+        unique_filename = Path(unique_filename).with_suffix(".mp4").name
     file_path = check_file_exists(panel_dir, unique_filename)
     temp_path = panel_dir / f"temp_{file_path.name}"
 
@@ -164,9 +228,9 @@ async def save_media_file(
             raise HTTPException(status_code=415, detail="Invalid or oversized image")
 
     optimized = False
-    if is_video_file(file.filename) and is_mp4_file(file.filename):
-        optimized_path = panel_dir / f"fast_{file_path.name}"
-        final_source = optimize_mp4_faststart(temp_path, optimized_path)
+    if is_video_file(file.filename):
+        optimized_path = panel_dir / f"compressed_{file_path.name}"
+        final_source = compress_video_for_panel(temp_path, optimized_path)
         if final_source != temp_path:
             final_source.rename(file_path)
             temp_path.unlink(missing_ok=True)
@@ -276,9 +340,58 @@ async def upload_files_bulk(
     return {"uploaded": len(results), "files": results}
 
 
+
+
+@router.post("/{panel_id}/upload-background")
+async def upload_background_video(
+    panel_id: str,
+    request: Request,
+    file: UploadFile = File(...),
+    credentials: JwtAuthorizationCredentials = Security(access_security),
+):
+    resolved_panel_id = resolve_panel_id(panel_id)
+    require_panel_access(resolved_panel_id, credentials.subject)
+    if not is_video_file(file.filename):
+        raise HTTPException(status_code=400, detail="Only video files are allowed")
+
+    panel_dir = UPLOAD_DIR / str(resolved_panel_id) / "backgrounds"
+    panel_dir.mkdir(parents=True, exist_ok=True)
+
+    unique_filename = generate_unique_filename(file.filename, resolved_panel_id)
+    unique_filename = Path(unique_filename).with_suffix(".mp4").name
+    file_path = check_file_exists(panel_dir, unique_filename)
+    temp_path = panel_dir / f"temp_{file_path.name}"
+
+    await save_upload_file(file, temp_path, MAX_BYTES["video"])
+
+    optimized = False
+    optimized_path = panel_dir / f"compressed_{file_path.name}"
+    final_source = compress_video_for_panel(temp_path, optimized_path)
+    if final_source != temp_path:
+        final_source.rename(file_path)
+        temp_path.unlink(missing_ok=True)
+        optimized = True
+    else:
+        temp_path.rename(file_path)
+        optimized_path.unlink(missing_ok=True)
+
+    relative_url = str(file_path).replace(os.sep, "/")
+    base_url = str(request.base_url).rstrip("/")
+
+    return {
+        "original_filename": file.filename,
+        "saved_filename": file_path.name,
+        "path": relative_url,
+        "url": f"{base_url}/{relative_url}",
+        "optimized": optimized,
+        "type": "video",
+        "panel_id": resolved_panel_id,
+    }
+
 @router.get("/{panel_id}")
-async def get_panel_files(panel_id: int):
-    data = new_file_repository.get_panel_files(panel_id)
+async def get_panel_files(panel_id: str):
+    resolved_panel_id = resolve_panel_id(panel_id)
+    data = new_file_repository.get_panel_files(resolved_panel_id)
     return [
         FileModel(
             id=file["id"],
