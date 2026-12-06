@@ -9,6 +9,8 @@
 - Added the corresponding React Native client changes under `mobile_patch/`: SecureStore-backed server account token, authenticated account requests and screenshots, retry on registration failure, and HTTPS fallback.
 - Decoded and re-encoded mobile slideshow images as JPEG before publishing them. Uploads use the public HTTPS host.
 - Restricted CORS origins, disabled public API documentation by default, made metrics opt-in, corrected static path containment, and configured nginx upstream certificate verification, response headers, and request throttling.
+- Refreshed the editor dependency lockfile and pinned a fixed `qs` release; the production dependency audit now reports zero findings.
+- Refreshed the Expo 57 mobile lockfile and included a CommonJS compatibility build of patched `decode-uri-component` plus a scoped `minimatch` override; mobile production dependency audit now reports zero findings.
 
 ### Deployment notes
 

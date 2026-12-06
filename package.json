@@ -35,5 +35,8 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "",
+  "overrides": {
+    "qs": "6.17.1"
+  }
 }
