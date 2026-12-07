@@ -3,6 +3,7 @@
 ## 2026-12-06 — Security hardening (source changes)
 
 - Replaced the expired public-site certificate with an automatically renewed Let's Encrypt certificate for `i-panel.pro` and `www.i-panel.pro`. Raised nginx upstream certificate verification depth to 3 so verified `/api/` requests reach the backend instead of returning 502.
+- Published Grafana under the administration site's HTTPS path, bound its internal HTTP port to loopback, removed the default administrator password, and provisioned an individual editor account. Credentials remain outside the repository.
 
 - Added server-issued mobile account IDs and bearer secrets. Account device lists, screenshots, themes, slideshows, and mobile pairing claims now require ownership verification.
 - Required the separate polling secret before a pairing response can reveal a device token. Claim responses no longer include device credentials.
