@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — Monitoring screenshot recovery
+
+- Restored API access for the packaged `ipanel://app` player origin. Without it, media and widget requests failed and monitoring faithfully captured empty placeholders. Restarted the two affected panels and verified fresh screenshots show video and data.
+
 ## 2026-12-06 — Security hardening (source changes)
 
 - Replaced the expired public-site certificate with an automatically renewed Let's Encrypt certificate for `i-panel.pro` and `www.i-panel.pro`. Raised nginx upstream certificate verification depth to 3 so verified `/api/` requests reach the backend instead of returning 502.
