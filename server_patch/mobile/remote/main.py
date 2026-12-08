@@ -34,7 +34,7 @@ config = Config()
 _sheduler = schedule.Scheduler()
 
 allowed_origins = [origin.strip() for origin in os.getenv(
-    "IPANEL_CORS_ORIGINS", "https://admin.i-panel.pro,https://i-panel.pro"
+    "IPANEL_CORS_ORIGINS", "https://admin.i-panel.pro,https://i-panel.pro,ipanel://app"
 ).split(",") if origin.strip()]
 app.add_middleware(
     CORSMiddleware,
